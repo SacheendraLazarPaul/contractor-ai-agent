@@ -11,9 +11,14 @@ import os
 import database as db
 import scheduler
 import agent
+import settings_store
+import weather as weather_mod
+from pydantic import BaseModel
+from typing import Optional
 from models import (
     ProjectCreate, TaskCreate, TaskUpdate, ResourceCreate,
-    ChatMessage, ProjectResponse, TaskResponse, AgentResponse
+    ChatMessage, ProjectResponse, TaskResponse, AgentResponse,
+    WorkerCreate, EquipmentCreate
 )
 
 app = FastAPI(
@@ -205,15 +210,67 @@ def chat_history(session_id: str, limit: int = Query(20, ge=1, le=100)):
     return db.get_chat_history(session_id, limit)
 
 
-# ─── Static Frontend ────────────────────────────────────────────
+# ─── Workers (Team) ─────────────────────────────────────────────
 
-frontend_path = os.path.join(os.path.dirname(__file__), "..", "frontend")
-if os.path.exists(frontend_path):
-    app.mount("/static", StaticFiles(directory=frontend_path), name="static")
+@app.get("/api/workers", tags=["Team"])
+def list_workers():
+    return db.get_all_workers()
 
-    @app.get("/app", include_in_schema=False)
-    def serve_frontend():
-        return FileResponse(os.path.join(frontend_path, "index.html"))
+
+@app.post("/api/workers", status_code=201, tags=["Team"])
+def create_worker(body: WorkerCreate):
+    return db.create_worker(body.model_dump())
+
+
+@app.delete("/api/workers/{worker_id}", tags=["Team"])
+def remove_worker(worker_id: int):
+    db.delete_worker(worker_id)
+    return {"message": "deleted", "id": worker_id}
+
+
+# ─── Equipment ──────────────────────────────────────────────────
+
+@app.get("/api/equipment", tags=["Team"])
+def list_equipment():
+    return db.get_all_equipment()
+
+
+@app.post("/api/equipment", status_code=201, tags=["Team"])
+def create_equipment(body: EquipmentCreate):
+    return db.create_equipment(body.model_dump())
+
+
+@app.delete("/api/equipment/{equipment_id}", tags=["Team"])
+def remove_equipment(equipment_id: int):
+    db.delete_equipment(equipment_id)
+    return {"message": "deleted", "id": equipment_id}
+
+
+# ─── Settings (internet toggle + company/owner branding) ────────
+
+class SettingsUpdate(BaseModel):
+    online_mode: Optional[bool] = None
+    company_name: Optional[str] = None
+    owner_name: Optional[str] = None
+    owner_role: Optional[str] = None
+    tagline: Optional[str] = None
+    experience_years: Optional[int] = None
+    default_location: Optional[str] = None
+
+
+@app.get("/api/settings", tags=["Settings"])
+def get_settings():
+    return settings_store.get_settings()
+
+
+@app.patch("/api/settings", tags=["Settings"])
+def update_settings(body: SettingsUpdate):
+    return settings_store.update_settings(body.model_dump())
+
+
+@app.get("/api/weather", tags=["Settings"])
+def get_weather(location: str = Query(None)):
+    return weather_mod.get_weather(location)
 
 
 # ─── Helpers ────────────────────────────────────────────────────
@@ -221,3 +278,17 @@ if os.path.exists(frontend_path):
 def _ensure_project(project_id: int):
     if not db.get_project(project_id):
         raise HTTPException(404, f"Project {project_id} not found")
+
+
+# ─── Static Frontend (mounted LAST so API routes take priority) ──
+# Mount the frontend at root with html=True so index.html is served at "/"
+# and relative assets (style.css, app.js) resolve correctly.
+
+frontend_path = os.path.join(os.path.dirname(__file__), "..", "frontend")
+if os.path.exists(frontend_path):
+    # keep /app working as an alias for backwards compatibility
+    @app.get("/app", include_in_schema=False)
+    def serve_app():
+        return FileResponse(os.path.join(frontend_path, "index.html"))
+
+    app.mount("/", StaticFiles(directory=frontend_path, html=True), name="frontend")

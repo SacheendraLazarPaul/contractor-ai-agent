@@ -86,6 +86,27 @@ def init_db():
             content TEXT NOT NULL,
             created_at TEXT DEFAULT (datetime('now'))
         );
+
+        CREATE TABLE IF NOT EXISTS workers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            role TEXT NOT NULL,
+            phone TEXT,
+            status TEXT DEFAULT 'active',
+            assigned_project_id INTEGER REFERENCES projects(id) ON DELETE SET NULL,
+            created_at TEXT DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS equipment (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            equipment_type TEXT NOT NULL,
+            status TEXT DEFAULT 'idle',
+            assigned_project_id INTEGER REFERENCES projects(id) ON DELETE SET NULL,
+            location TEXT,
+            next_service TEXT,
+            created_at TEXT DEFAULT (datetime('now'))
+        );
     """)
 
     conn.commit()
@@ -281,3 +302,71 @@ def get_dashboard_stats() -> dict:
             "utilization_pct": round((budget_used / total_budget * 100) if total_budget else 0, 1)
         }
     }
+
+
+# --- Workers ---
+
+def create_worker(data: dict) -> dict:
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("""
+        INSERT INTO workers (name, role, phone, status, assigned_project_id)
+        VALUES (:name, :role, :phone, :status, :assigned_project_id)
+    """, data)
+    conn.commit()
+    row = cur.execute("SELECT * FROM workers WHERE id = ?", (cur.lastrowid,)).fetchone()
+    conn.close()
+    return dict(row)
+
+
+def get_all_workers() -> list:
+    conn = get_connection()
+    rows = conn.execute("""
+        SELECT w.*, p.name AS assigned_project
+        FROM workers w
+        LEFT JOIN projects p ON w.assigned_project_id = p.id
+        ORDER BY w.name ASC
+    """).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def delete_worker(worker_id: int):
+    conn = get_connection()
+    conn.execute("DELETE FROM workers WHERE id = ?", (worker_id,))
+    conn.commit()
+    conn.close()
+
+
+# --- Equipment ---
+
+def create_equipment(data: dict) -> dict:
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("""
+        INSERT INTO equipment (name, equipment_type, status, assigned_project_id, location, next_service)
+        VALUES (:name, :equipment_type, :status, :assigned_project_id, :location, :next_service)
+    """, data)
+    conn.commit()
+    row = cur.execute("SELECT * FROM equipment WHERE id = ?", (cur.lastrowid,)).fetchone()
+    conn.close()
+    return dict(row)
+
+
+def get_all_equipment() -> list:
+    conn = get_connection()
+    rows = conn.execute("""
+        SELECT e.*, p.name AS assigned_project
+        FROM equipment e
+        LEFT JOIN projects p ON e.assigned_project_id = p.id
+        ORDER BY e.name ASC
+    """).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def delete_equipment(equipment_id: int):
+    conn = get_connection()
+    conn.execute("DELETE FROM equipment WHERE id = ?", (equipment_id,))
+    conn.commit()
+    conn.close()

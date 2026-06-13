@@ -17,6 +17,26 @@ import httpx
 from typing import List, Dict, Optional
 import database as db
 import scheduler
+import settings_store
+
+
+def web_search(query: str, max_results: int = 4) -> str:
+    """Free web search via DuckDuckGo Instant Answer API (no key). Returns short context."""
+    try:
+        r = httpx.get("https://api.duckduckgo.com/", params={
+            "q": query, "format": "json", "no_html": 1, "skip_disambig": 1
+        }, timeout=8.0, headers={"User-Agent": "BuildTrack/1.0"})
+        r.raise_for_status()
+        j = r.json()
+        bits = []
+        if j.get("AbstractText"):
+            bits.append(j["AbstractText"])
+        for topic in j.get("RelatedTopics", [])[:max_results]:
+            if isinstance(topic, dict) and topic.get("Text"):
+                bits.append(topic["Text"])
+        return "\n".join(f"- {b}" for b in bits[:max_results]) if bits else ""
+    except Exception:
+        return ""
 
 # ─── Config ─────────────────────────────────────────────────────
 
@@ -298,6 +318,16 @@ def build_context(session_id: str, user_message: str) -> str:
             for t in upcoming[:5]:
                 parts.append(f"  - [{t['project_name']}] {t['title']} — due {t['due_date']}")
 
+        # When online mode is enabled, augment with a live web search for queries
+        # that look like they need current/external information.
+        if settings_store.is_online():
+            ml = user_message.lower()
+            if any(k in ml for k in ["price", "rate", "cost of", "weather", "news", "latest",
+                                     "current", "today", "gst", "regulation", "supplier", "market"]):
+                results = web_search(user_message)
+                if results:
+                    parts += ["", "=== LIVE WEB RESULTS (internet on) ===", results]
+
         return "\n".join(parts)
     except Exception:
         return SYSTEM_PROMPT
@@ -368,6 +398,7 @@ def get_llm_info() -> dict:
     info = {
         "llm_provider": LLM_PROVIDER,
         "memory_provider": MEMORY_PROVIDER,
+        "online": settings_store.is_online(),
     }
     if LLM_PROVIDER == "ollama":
         info.update({"model": OLLAMA_MODEL, "base_url": OLLAMA_BASE_URL, "cost": "Free (local)"})

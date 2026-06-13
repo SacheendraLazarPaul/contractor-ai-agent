@@ -48,7 +48,7 @@ class ProjectCreate(BaseModel):
 
 
 class TaskCreate(BaseModel):
-    project_id: int
+    project_id: Optional[int] = None  # taken from the URL path; body value is ignored
     title: str
     description: Optional[str] = None
     assigned_to: Optional[str] = None
@@ -81,6 +81,23 @@ class ResourceCreate(BaseModel):
 class ChatMessage(BaseModel):
     message: str
     session_id: Optional[str] = "default"
+
+
+class WorkerCreate(BaseModel):
+    name: str
+    role: str
+    phone: Optional[str] = None
+    status: str = "active"
+    assigned_project_id: Optional[int] = None
+
+
+class EquipmentCreate(BaseModel):
+    name: str
+    equipment_type: str
+    status: str = "idle"
+    assigned_project_id: Optional[int] = None
+    location: Optional[str] = None
+    next_service: Optional[str] = None
 
 
 # --- Response Models ---

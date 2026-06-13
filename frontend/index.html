@@ -3,244 +3,471 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Contractor AI Agent — Project Management</title>
+  <title>BuildCon — Construction Project Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <nav class="navbar">
-    <div class="brand">
-      <span class="brand-icon">🏗</span>
-      <span class="brand-name">Contractor AI</span>
-    </div>
-    <div class="nav-links">
-      <button class="nav-btn active" onclick="showTab('dashboard')">Dashboard</button>
-      <button class="nav-btn" onclick="showTab('projects')">Projects</button>
-      <button class="nav-btn" onclick="showTab('tasks')">Tasks</button>
-      <button class="nav-btn" onclick="showTab('chat')">AI Chat</button>
-    </div>
-    <div id="llm-badge" class="llm-badge">🤖 Loading…</div>
-  </nav>
 
-  <!-- ── Dashboard ─────────────────────────────────────────── -->
-  <div id="tab-dashboard" class="tab active">
-    <div class="page-header">
-      <h1>Dashboard</h1>
-      <button class="btn btn-primary" onclick="loadDashboard()">↻ Refresh</button>
-    </div>
+<div id="toast-container"></div>
 
-    <div class="stats-grid" id="stats-grid">
-      <div class="stat-card"><div class="stat-value" id="stat-total">—</div><div class="stat-label">Total Projects</div></div>
-      <div class="stat-card active-card"><div class="stat-value" id="stat-active">—</div><div class="stat-label">Active Projects</div></div>
-      <div class="stat-card done-card"><div class="stat-value" id="stat-done">—</div><div class="stat-label">Completed</div></div>
-      <div class="stat-card warn-card"><div class="stat-value" id="stat-delayed">—</div><div class="stat-label">Delayed Tasks</div></div>
-    </div>
+<div class="app-shell" id="appShell">
 
-    <div class="two-col">
-      <div class="card">
-        <h2>⚠ Upcoming Deadlines <span class="badge">7 days</span></h2>
-        <div id="upcoming-list" class="task-list">Loading…</div>
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-logo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="9 22 9 12 15 12 15 22" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
       </div>
-      <div class="card">
-        <h2>🔴 Delayed Tasks</h2>
-        <div id="delayed-list" class="task-list">Loading…</div>
+      <div class="brand-text">
+        <span class="brand-name" id="brandName">BuildCon</span>
+        <span class="brand-sub" id="brandSub">Contractors</span>
       </div>
     </div>
 
-    <div class="card">
-      <h2>💰 Budget Utilization</h2>
-      <div id="budget-bar-wrap">
-        <div class="progress-bar-track">
-          <div class="progress-bar-fill" id="budget-bar"></div>
+    <nav class="sidebar-nav" id="sidebarNav">
+      <a href="#" class="nav-item active" data-page="dashboard">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="9" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="14" y="3" width="7" height="5" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="14" y="12" width="7" height="9" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="3" y="16" width="7" height="5" rx="1.5" stroke="currentColor" stroke-width="2"/></svg>
+        <span class="nav-label">Dashboard</span>
+      </a>
+      <a href="#" class="nav-item" data-page="projects">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="nav-label">Projects</span>
+      </a>
+      <a href="#" class="nav-item" data-page="ai-scheduler">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span class="nav-label">AI Scheduler</span>
+        <span class="nav-chip nav-chip--ai">AI</span>
+      </a>
+      <a href="#" class="nav-item" data-page="tasks">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><polyline points="9 11 12 14 22 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="nav-label">Tasks</span>
+      </a>
+      <a href="#" class="nav-item" data-page="team">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="2"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="nav-label">Team &amp; Resources</span>
+      </a>
+      <a href="#" class="nav-item" data-page="equipment">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><path d="M14.7 6.3a4 4 0 00-5.6 5.6l-6.4 6.4 2 2 6.4-6.4a4 4 0 005.6-5.6l-2.6 2.6-2-2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="nav-label">Equipment</span>
+      </a>
+      <a href="#" class="nav-item" data-page="reports">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><line x1="18" y1="20" x2="18" y2="10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="12" y1="20" x2="12" y2="4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="6" y1="20" x2="6" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span class="nav-label">Reports &amp; Analytics</span>
+      </a>
+      <a href="#" class="nav-item" data-page="documents">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="13 2 13 9 20 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="nav-label">Documents</span>
+      </a>
+      <a href="#" class="nav-item" data-page="alerts">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.73 21a2 2 0 01-3.46 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="nav-label">Alerts</span>
+        <span class="nav-chip nav-chip--red" id="navAlertBadge" style="display:none">0</span>
+      </a>
+      <a href="#" class="nav-item" data-page="settings">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="nav-label">Settings</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="company-card">
+        <div class="company-illustration">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M2 20h20M4 20V8l5-3 5 3M14 20V11l5-2v11M7 11h.01M7 14h.01M7 17h.01" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </div>
-        <div id="budget-text" class="budget-text"></div>
+        <div class="company-info">
+          <div class="company-name" id="footerCompany">BuildCon Constructions</div>
+          <div class="company-tag" id="footerTag">Electrical &amp; Civil Road Contractor</div>
+          <div class="company-exp" id="footerExp">25+ Years Experience</div>
+        </div>
       </div>
+      <div class="dev-credit">Built by <span id="creditName">Sacheendra Lazar Paul</span></div>
     </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main-content" id="mainContent">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <button class="icon-btn hamburger" id="hamburger" title="Toggle menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><line x1="3" y1="6" x2="21" y2="6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="3" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="3" y1="18" x2="21" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+
+      <div class="topbar-title">
+        <h1 class="tb-title" id="pageTitle">Dashboard</h1>
+        <p class="tb-sub" id="pageSubtitle">Welcome back, here is your project overview.</p>
+      </div>
+
+      <div class="topbar-search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/><line x1="21" y1="21" x2="16.65" y2="16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input type="text" id="globalSearch" placeholder="Search anything..." />
+      </div>
+
+      <div class="topbar-actions">
+        <button class="icon-btn notif-btn" id="notifBtn" title="Notifications">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.73 21a2 2 0 01-3.46 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="notif-dot" id="notifDot" style="display:none"></span>
+        </button>
+        <button class="icon-btn online-toggle" id="onlineToggle" title="Toggle internet access">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12.55a11 11 0 0114 0M1.42 9a16 16 0 0121.16 0M8.53 16.11a6 6 0 016.95 0M12 20h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="topbar-divider"></div>
+        <button class="user-chip" id="userChip">
+          <span class="user-avatar" id="topbarAvatar">SP</span>
+          <span class="user-meta">
+            <span class="user-name" id="topbarName">Sacheendra Lazar Paul</span>
+            <span class="user-role" id="topbarRole">Owner</span>
+          </span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><polyline points="6 9 12 15 18 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="page-content" id="pageContent">
+
+      <!-- ============ DASHBOARD ============ -->
+      <section class="page" id="page-dashboard">
+        <div class="dash-layout">
+          <div class="dash-main">
+
+            <!-- KPI CARDS -->
+            <div class="kpi-grid" id="kpiGrid"></div>
+
+            <!-- GANTT -->
+            <div class="card gantt-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Project Timeline Overview</h2>
+                  <p class="card-sub" id="ganttMonthLabel"></p>
+                </div>
+                <div class="card-actions">
+                  <span class="select-pill">This Month</span>
+                  <button class="btn btn-light btn-sm" onclick="App.navigate('projects')">View All Projects</button>
+                </div>
+              </div>
+              <div id="ganttWrapper" class="gantt-wrapper"></div>
+            </div>
+
+            <!-- TWO CARDS ROW -->
+            <div class="dash-two-col">
+              <div class="card">
+                <div class="card-header">
+                  <h2 class="card-title">Tasks Summary</h2>
+                </div>
+                <div class="tasks-summary">
+                  <div class="tasks-donut">
+                    <canvas id="tasksDonut"></canvas>
+                    <div class="donut-center">
+                      <span class="donut-total" id="donutTotal">0</span>
+                      <span class="donut-label">Tasks</span>
+                    </div>
+                  </div>
+                  <div class="tasks-legend" id="tasksLegend"></div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h2 class="card-title">Alerts &amp; Notifications</h2>
+                  <a href="#" class="link-action" onclick="App.navigate('alerts');return false;">View All</a>
+                </div>
+                <div class="alerts-list" id="dashAlertsList"></div>
+              </div>
+            </div>
+
+            <!-- PROGRESS TABLE -->
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">Project Progress Overview</h2>
+              </div>
+              <div class="table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Project Name</th><th>Location</th><th>Start Date</th>
+                      <th>End Date</th><th>Progress</th><th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="progressTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN -->
+          <aside class="dash-aside">
+
+            <!-- AI ASSISTANT -->
+            <div class="card dark-card ai-card">
+              <div class="ai-card-head">
+                <div>
+                  <div class="ai-card-title">AI Assistant</div>
+                  <div class="ai-card-sub">Your smart project assistant</div>
+                </div>
+                <span class="online-pill" id="aiOnlinePill"><span class="online-dot"></span>Online</span>
+              </div>
+              <div class="ai-messages" id="dashAiMessages"></div>
+              <div class="ai-chips" id="dashAiChips">
+                <button class="ai-chip" data-msg="Optimize manpower for next 7 days">Optimize manpower for next 7 days</button>
+                <button class="ai-chip" data-msg="Show critical path">Show critical path</button>
+                <button class="ai-chip" data-msg="Generate weekly progress report">Generate weekly progress report</button>
+              </div>
+              <div class="ai-input-row">
+                <input type="text" id="dashAiInput" placeholder="Ask anything..." />
+                <button class="ai-send" id="dashAiSend">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><line x1="22" y1="2" x2="11" y2="13" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><polygon points="22 2 15 22 11 13 2 9 22 2" fill="currentColor"/></svg>
+                </button>
+              </div>
+              <div class="ai-footer">Powered by AI Agents (Zep + Mem0 + Letta)</div>
+            </div>
+
+            <!-- QUICK ACTIONS -->
+            <div class="card dark-card">
+              <div class="ai-card-title" style="margin-bottom:14px">Quick Actions</div>
+              <div class="quick-grid">
+                <button class="quick-btn" id="qaProject">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Add New Project
+                </button>
+                <button class="quick-btn" id="qaTask">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><polyline points="9 11 12 14 22 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Add New Task
+                </button>
+                <button class="quick-btn" id="qaUpload">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="17 8 12 3 7 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="3" x2="12" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  Upload Report
+                </button>
+                <button class="quick-btn" id="qaScheduler">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  AI Scheduler
+                </button>
+              </div>
+            </div>
+
+            <!-- WEATHER -->
+            <div class="card dark-card weather-card">
+              <div class="ai-card-title" style="margin-bottom:6px">Weather (Project Sites)</div>
+              <div id="weatherBody"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ PROJECTS ============ -->
+      <section class="page hidden" id="page-projects">
+        <div class="toolbar">
+          <div class="search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/><line x1="21" y1="21" x2="16.65" y2="16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <input type="text" id="projectSearch" placeholder="Search projects..." />
+          </div>
+          <div class="filter-pills" id="projectFilters">
+            <button class="pill active" data-filter="all">All</button>
+            <button class="pill" data-filter="active">Active</button>
+            <button class="pill" data-filter="planning">Planning</button>
+            <button class="pill" data-filter="delayed">Delayed</button>
+            <button class="pill" data-filter="completed">Completed</button>
+          </div>
+          <button class="btn btn-primary" id="newProjectBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            New Project
+          </button>
+        </div>
+        <div id="projectsGrid" class="projects-grid"></div>
+      </section>
+
+      <!-- ============ PROJECT DETAIL ============ -->
+      <section class="page hidden" id="page-project-detail">
+        <div class="detail-head">
+          <button class="btn btn-light btn-sm" id="backToProjects">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><polyline points="15 18 9 12 15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Back
+          </button>
+          <button class="btn btn-primary btn-sm" id="detailAddTask">+ Add Task</button>
+        </div>
+        <div class="health-row" id="detailHealthRow"></div>
+        <div class="detail-grid">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Task Breakdown</h2>
+              <span class="text-muted" id="detailTaskCount"></span>
+            </div>
+            <div class="table-wrapper">
+              <table class="data-table">
+                <thead><tr><th>Task</th><th>Assignee</th><th>Status</th><th>Priority</th><th>Due</th><th>Progress</th></tr></thead>
+                <tbody id="detailTasksBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="detail-side">
+            <div class="card">
+              <div class="card-header"><h2 class="card-title">Task Status</h2></div>
+              <div class="chart-container" style="height:200px"><canvas id="detailDonut"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h2 class="card-title">Task Timeline</h2></div>
+              <div id="detailMiniGantt" class="gantt-wrapper"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ AI SCHEDULER ============ -->
+      <section class="page hidden" id="page-ai-scheduler">
+        <div class="card scheduler-card dark-card">
+          <div class="ai-card-head">
+            <div>
+              <div class="ai-card-title">AI Scheduler</div>
+              <div class="ai-card-sub">Intelligent scheduling &amp; optimization</div>
+            </div>
+            <span class="online-pill" id="schedulerOnlinePill"><span class="online-dot"></span>Online</span>
+          </div>
+          <div class="cmd-chips" id="schedulerChips">
+            <button class="ai-chip" data-msg="Reschedule all projects for a 3-day rain delay. Identify affected tasks and suggest new dates.">Reschedule for rain delay</button>
+            <button class="ai-chip" data-msg="Optimize manpower allocation across all active projects.">Optimize manpower</button>
+            <button class="ai-chip" data-msg="Perform a critical path analysis and identify bottlenecks.">Critical path analysis</button>
+            <button class="ai-chip" data-msg="Perform a comprehensive risk assessment for all projects.">Risk assessment</button>
+            <button class="ai-chip" data-msg="Give me a daily briefing on all project statuses and urgent tasks.">Daily briefing</button>
+          </div>
+          <div class="ai-messages scheduler-messages" id="schedulerMessages"></div>
+          <div class="ai-input-row">
+            <input type="text" id="schedulerInput" placeholder="Ask anything..." />
+            <button class="ai-send" id="schedulerSend">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><line x1="22" y1="2" x2="11" y2="13" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><polygon points="22 2 15 22 11 13 2 9 22 2" fill="currentColor"/></svg>
+            </button>
+          </div>
+          <div class="ai-footer">Powered by AI Agents (Zep + Mem0 + Letta)</div>
+        </div>
+      </section>
+
+      <!-- ============ TASKS ============ -->
+      <section class="page hidden" id="page-tasks">
+        <div class="toolbar">
+          <select id="tasksProjectSelect" class="form-input" style="max-width:320px"></select>
+          <button class="btn btn-primary" id="tasksAddBtn">+ Add Task</button>
+        </div>
+        <div id="tasksPageBody"></div>
+      </section>
+
+      <!-- ============ TEAM ============ -->
+      <section class="page hidden" id="page-team">
+        <div class="toolbar">
+          <div class="page-lead">Manage your workforce across all project sites.</div>
+          <button class="btn btn-primary" id="addWorkerBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            Add Member
+          </button>
+        </div>
+        <div id="workersGrid" class="workers-grid"></div>
+      </section>
+
+      <!-- ============ EQUIPMENT ============ -->
+      <section class="page hidden" id="page-equipment">
+        <div class="toolbar">
+          <div class="page-lead">Track machinery, status and servicing.</div>
+          <button class="btn btn-primary" id="addEquipmentBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            Add Equipment
+          </button>
+        </div>
+        <div id="equipmentBody"></div>
+      </section>
+
+      <!-- ============ REPORTS ============ -->
+      <section class="page hidden" id="page-reports">
+        <div class="toolbar">
+          <div class="page-lead">Comprehensive insights across all projects.</div>
+          <button class="btn btn-light" id="exportBtn">Export</button>
+        </div>
+        <div class="kpi-grid" id="reportKpiGrid"></div>
+        <div class="charts-row">
+          <div class="card chart-card"><div class="card-header"><h2 class="card-title">Completion % by Project</h2></div><div class="chart-container" style="height:280px"><canvas id="reportBar"></canvas></div></div>
+          <div class="card chart-card"><div class="card-header"><h2 class="card-title">Progress Trend</h2></div><div class="chart-container" style="height:280px"><canvas id="reportLine"></canvas></div></div>
+        </div>
+        <div class="card chart-card" style="max-width:480px"><div class="card-header"><h2 class="card-title">Budget Breakdown</h2></div><div class="chart-container" style="height:280px"><canvas id="reportDonut"></canvas></div></div>
+      </section>
+
+      <!-- ============ DOCUMENTS ============ -->
+      <section class="page hidden" id="page-documents">
+        <div class="empty-state" style="margin-top:40px">
+          <div class="empty-icon">
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none"><path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polyline points="13 2 13 9 20 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>Document management coming soon</h3>
+          <p>Upload, organize and share project documents in one place.</p>
+          <button class="btn btn-primary" id="docUploadBtn">Upload Document</button>
+        </div>
+      </section>
+
+      <!-- ============ ALERTS ============ -->
+      <section class="page hidden" id="page-alerts">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">All Alerts &amp; Notifications</h2></div>
+          <div class="alerts-list" id="allAlertsList"></div>
+        </div>
+      </section>
+
+      <!-- ============ SETTINGS ============ -->
+      <section class="page hidden" id="page-settings">
+        <div class="card internet-card">
+          <div class="internet-toggle-row">
+            <div>
+              <div class="card-title">Internet Access</div>
+              <p class="card-sub">When ON, the AI can search the web and fetch live weather.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="onlineModeSwitch" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Company &amp; Owner Details</h2></div>
+          <form id="settingsForm" class="settings-form">
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Company Name</label><input class="form-input" name="company_name" /></div>
+              <div class="form-group"><label class="form-label">Owner Name</label><input class="form-input" name="owner_name" /></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Owner Role</label><input class="form-input" name="owner_role" /></div>
+              <div class="form-group"><label class="form-label">Experience (years)</label><input class="form-input" type="number" name="experience_years" /></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Tagline</label><input class="form-input" name="tagline" /></div>
+              <div class="form-group"><label class="form-label">Default Location</label><input class="form-input" name="default_location" /></div>
+            </div>
+            <div style="display:flex;justify-content:flex-end">
+              <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- ===== MODAL ===== -->
+<div class="modal-overlay hidden" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title" id="modalTitle">Modal</h3>
+      <button class="icon-btn" id="modalClose">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
   </div>
+</div>
 
-  <!-- ── Projects ──────────────────────────────────────────── -->
-  <div id="tab-projects" class="tab">
-    <div class="page-header">
-      <h1>Projects</h1>
-      <button class="btn btn-primary" onclick="openProjectModal()">+ New Project</button>
-    </div>
-    <div id="projects-grid" class="projects-grid">Loading…</div>
-  </div>
-
-  <!-- ── Tasks ─────────────────────────────────────────────── -->
-  <div id="tab-tasks" class="tab">
-    <div class="page-header">
-      <h1>Tasks</h1>
-      <div class="row-gap">
-        <select id="task-project-select" onchange="loadTasksForProject()" class="select-input">
-          <option value="">Select Project…</option>
-        </select>
-        <button class="btn btn-primary" onclick="openTaskModal()">+ Add Task</button>
-      </div>
-    </div>
-    <div id="tasks-table-wrap">
-      <table class="data-table" id="tasks-table">
-        <thead>
-          <tr>
-            <th>Task</th><th>Assigned To</th><th>Due Date</th>
-            <th>Priority</th><th>Status</th><th>Progress</th><th>Actions</th>
-          </tr>
-        </thead>
-        <tbody id="tasks-tbody"></tbody>
-      </table>
-    </div>
-    <div id="health-panel" class="card" style="display:none;margin-top:16px"></div>
-  </div>
-
-  <!-- ── AI Chat ────────────────────────────────────────────── -->
-  <div id="tab-chat" class="tab">
-    <div class="page-header">
-      <h1>AI Project Manager</h1>
-      <div id="chat-llm-info" class="llm-info-bar"></div>
-    </div>
-    <div class="chat-layout">
-      <div class="chat-sidebar">
-        <h3>Quick Queries</h3>
-        <div id="suggestions" class="suggestions">
-          <button class="suggestion-btn" onclick="sendQuick('Show project health summary')">Project health summary</button>
-          <button class="suggestion-btn" onclick="sendQuick('What tasks are delayed?')">Delayed tasks</button>
-          <button class="suggestion-btn" onclick="sendQuick('Upcoming deadlines this week')">Upcoming deadlines</button>
-          <button class="suggestion-btn" onclick="sendQuick('Budget utilization report')">Budget report</button>
-          <button class="suggestion-btn" onclick="sendQuick('Which project is most at risk?')">At-risk projects</button>
-          <button class="suggestion-btn" onclick="sendQuick('Check for scheduling conflicts')">Scheduling conflicts</button>
-        </div>
-        <h3 style="margin-top:20px">Memory</h3>
-        <div id="memory-panel" class="memory-panel">Loading…</div>
-      </div>
-      <div class="chat-main">
-        <div id="chat-messages" class="chat-messages"></div>
-        <div class="chat-input-area">
-          <textarea
-            id="chat-input"
-            class="chat-input"
-            placeholder="Ask about project status, delays, schedules, budgets…"
-            rows="2"
-            onkeydown="handleChatKey(event)"
-          ></textarea>
-          <button class="btn btn-primary chat-send" onclick="sendMessage()">Send ↑</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ── New Project Modal ──────────────────────────────────── -->
-  <div id="project-modal" class="modal-overlay" style="display:none">
-    <div class="modal">
-      <div class="modal-header">
-        <h2>New Project</h2>
-        <button class="modal-close" onclick="closeModal('project-modal')">✕</button>
-      </div>
-      <form id="project-form" onsubmit="submitProject(event)">
-        <div class="form-grid">
-          <div class="form-group">
-            <label>Project Name *</label>
-            <input type="text" name="name" required />
-          </div>
-          <div class="form-group">
-            <label>Type *</label>
-            <select name="project_type" required>
-              <option value="electrical">Electrical</option>
-              <option value="civil_road">Civil Road</option>
-              <option value="mixed">Mixed</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Client Name *</label>
-            <input type="text" name="client_name" required />
-          </div>
-          <div class="form-group">
-            <label>Location *</label>
-            <input type="text" name="location" required />
-          </div>
-          <div class="form-group">
-            <label>Start Date *</label>
-            <input type="date" name="start_date" required />
-          </div>
-          <div class="form-group">
-            <label>End Date *</label>
-            <input type="date" name="end_date" required />
-          </div>
-          <div class="form-group">
-            <label>Budget (₹) *</label>
-            <input type="number" name="budget" required min="0" />
-          </div>
-          <div class="form-group">
-            <label>Priority</label>
-            <select name="priority">
-              <option value="low">Low</option>
-              <option value="medium" selected>Medium</option>
-              <option value="high">High</option>
-              <option value="critical">Critical</option>
-            </select>
-          </div>
-          <div class="form-group full-width">
-            <label>Description</label>
-            <textarea name="description" rows="2"></textarea>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" onclick="closeModal('project-modal')">Cancel</button>
-          <button type="submit" class="btn btn-primary">Create Project</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ── New Task Modal ────────────────────────────────────── -->
-  <div id="task-modal" class="modal-overlay" style="display:none">
-    <div class="modal">
-      <div class="modal-header">
-        <h2>Add Task</h2>
-        <button class="modal-close" onclick="closeModal('task-modal')">✕</button>
-      </div>
-      <form id="task-form" onsubmit="submitTask(event)">
-        <div class="form-grid">
-          <div class="form-group full-width">
-            <label>Title *</label>
-            <input type="text" name="title" required />
-          </div>
-          <div class="form-group">
-            <label>Assigned To</label>
-            <input type="text" name="assigned_to" />
-          </div>
-          <div class="form-group">
-            <label>Priority</label>
-            <select name="priority">
-              <option value="low">Low</option>
-              <option value="medium" selected>Medium</option>
-              <option value="high">High</option>
-              <option value="critical">Critical</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Start Date *</label>
-            <input type="date" name="start_date" required />
-          </div>
-          <div class="form-group">
-            <label>Due Date *</label>
-            <input type="date" name="due_date" required />
-          </div>
-          <div class="form-group">
-            <label>Est. Hours</label>
-            <input type="number" name="estimated_hours" min="0" step="0.5" />
-          </div>
-          <div class="form-group full-width">
-            <label>Description</label>
-            <textarea name="description" rows="2"></textarea>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" onclick="closeModal('task-modal')">Cancel</button>
-          <button type="submit" class="btn btn-primary">Add Task</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <script src="app.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
