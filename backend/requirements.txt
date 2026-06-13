@@ -1,0 +1,17 @@
+fastapi==0.115.0
+uvicorn[standard]==0.32.0
+httpx==0.27.2
+pydantic==2.9.2
+
+# Memory providers (install the one you want)
+mem0ai==0.1.29           # Mem0 — local vector memory (default)
+chromadb==0.5.15         # Vector store used by Mem0
+
+# Optional: Zep memory (run: pip install zep-python)
+# zep-python==2.0.0
+
+# Optional: Letta / MemGPT (run: pip install letta)
+# letta==0.6.0
+
+# Sentence Transformers (alternative embedder without Ollama)
+# sentence-transformers==3.2.1

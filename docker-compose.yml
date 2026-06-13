@@ -1,0 +1,55 @@
+version: "3.9"
+
+services:
+
+  # ── Main application ──────────────────────────────────────
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    env_file:
+      - .env
+    depends_on:
+      - ollama
+    restart: unless-stopped
+
+  # ── Ollama — local LLM server (FREE, runs on your machine) ─
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+    # For GPU acceleration on Linux:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  # ── Zep Memory (optional — enable by setting MEMORY_PROVIDER=zep) ─
+  # zep:
+  #   image: ghcr.io/getzep/zep:latest
+  #   ports:
+  #     - "8001:8000"
+  #   environment:
+  #     - ZEP_STORE_TYPE=postgres
+  #   restart: unless-stopped
+
+  # ── Letta / MemGPT (optional — enable by setting MEMORY_PROVIDER=letta) ─
+  # letta:
+  #   image: letta/letta:latest
+  #   ports:
+  #     - "8283:8283"
+  #   volumes:
+  #     - letta_data:/root/.letta
+  #   restart: unless-stopped
+
+volumes:
+  ollama_data:
+  # letta_data:

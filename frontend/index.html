@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contractor AI Agent — Project Management</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="brand">
+      <span class="brand-icon">🏗</span>
+      <span class="brand-name">Contractor AI</span>
+    </div>
+    <div class="nav-links">
+      <button class="nav-btn active" onclick="showTab('dashboard')">Dashboard</button>
+      <button class="nav-btn" onclick="showTab('projects')">Projects</button>
+      <button class="nav-btn" onclick="showTab('tasks')">Tasks</button>
+      <button class="nav-btn" onclick="showTab('chat')">AI Chat</button>
+    </div>
+    <div id="llm-badge" class="llm-badge">🤖 Loading…</div>
+  </nav>
+
+  <!-- ── Dashboard ─────────────────────────────────────────── -->
+  <div id="tab-dashboard" class="tab active">
+    <div class="page-header">
+      <h1>Dashboard</h1>
+      <button class="btn btn-primary" onclick="loadDashboard()">↻ Refresh</button>
+    </div>
+
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card"><div class="stat-value" id="stat-total">—</div><div class="stat-label">Total Projects</div></div>
+      <div class="stat-card active-card"><div class="stat-value" id="stat-active">—</div><div class="stat-label">Active Projects</div></div>
+      <div class="stat-card done-card"><div class="stat-value" id="stat-done">—</div><div class="stat-label">Completed</div></div>
+      <div class="stat-card warn-card"><div class="stat-value" id="stat-delayed">—</div><div class="stat-label">Delayed Tasks</div></div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <h2>⚠ Upcoming Deadlines <span class="badge">7 days</span></h2>
+        <div id="upcoming-list" class="task-list">Loading…</div>
+      </div>
+      <div class="card">
+        <h2>🔴 Delayed Tasks</h2>
+        <div id="delayed-list" class="task-list">Loading…</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>💰 Budget Utilization</h2>
+      <div id="budget-bar-wrap">
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" id="budget-bar"></div>
+        </div>
+        <div id="budget-text" class="budget-text"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Projects ──────────────────────────────────────────── -->
+  <div id="tab-projects" class="tab">
+    <div class="page-header">
+      <h1>Projects</h1>
+      <button class="btn btn-primary" onclick="openProjectModal()">+ New Project</button>
+    </div>
+    <div id="projects-grid" class="projects-grid">Loading…</div>
+  </div>
+
+  <!-- ── Tasks ─────────────────────────────────────────────── -->
+  <div id="tab-tasks" class="tab">
+    <div class="page-header">
+      <h1>Tasks</h1>
+      <div class="row-gap">
+        <select id="task-project-select" onchange="loadTasksForProject()" class="select-input">
+          <option value="">Select Project…</option>
+        </select>
+        <button class="btn btn-primary" onclick="openTaskModal()">+ Add Task</button>
+      </div>
+    </div>
+    <div id="tasks-table-wrap">
+      <table class="data-table" id="tasks-table">
+        <thead>
+          <tr>
+            <th>Task</th><th>Assigned To</th><th>Due Date</th>
+            <th>Priority</th><th>Status</th><th>Progress</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tasks-tbody"></tbody>
+      </table>
+    </div>
+    <div id="health-panel" class="card" style="display:none;margin-top:16px"></div>
+  </div>
+
+  <!-- ── AI Chat ────────────────────────────────────────────── -->
+  <div id="tab-chat" class="tab">
+    <div class="page-header">
+      <h1>AI Project Manager</h1>
+      <div id="chat-llm-info" class="llm-info-bar"></div>
+    </div>
+    <div class="chat-layout">
+      <div class="chat-sidebar">
+        <h3>Quick Queries</h3>
+        <div id="suggestions" class="suggestions">
+          <button class="suggestion-btn" onclick="sendQuick('Show project health summary')">Project health summary</button>
+          <button class="suggestion-btn" onclick="sendQuick('What tasks are delayed?')">Delayed tasks</button>
+          <button class="suggestion-btn" onclick="sendQuick('Upcoming deadlines this week')">Upcoming deadlines</button>
+          <button class="suggestion-btn" onclick="sendQuick('Budget utilization report')">Budget report</button>
+          <button class="suggestion-btn" onclick="sendQuick('Which project is most at risk?')">At-risk projects</button>
+          <button class="suggestion-btn" onclick="sendQuick('Check for scheduling conflicts')">Scheduling conflicts</button>
+        </div>
+        <h3 style="margin-top:20px">Memory</h3>
+        <div id="memory-panel" class="memory-panel">Loading…</div>
+      </div>
+      <div class="chat-main">
+        <div id="chat-messages" class="chat-messages"></div>
+        <div class="chat-input-area">
+          <textarea
+            id="chat-input"
+            class="chat-input"
+            placeholder="Ask about project status, delays, schedules, budgets…"
+            rows="2"
+            onkeydown="handleChatKey(event)"
+          ></textarea>
+          <button class="btn btn-primary chat-send" onclick="sendMessage()">Send ↑</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── New Project Modal ──────────────────────────────────── -->
+  <div id="project-modal" class="modal-overlay" style="display:none">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>New Project</h2>
+        <button class="modal-close" onclick="closeModal('project-modal')">✕</button>
+      </div>
+      <form id="project-form" onsubmit="submitProject(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Project Name *</label>
+            <input type="text" name="name" required />
+          </div>
+          <div class="form-group">
+            <label>Type *</label>
+            <select name="project_type" required>
+              <option value="electrical">Electrical</option>
+              <option value="civil_road">Civil Road</option>
+              <option value="mixed">Mixed</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Client Name *</label>
+            <input type="text" name="client_name" required />
+          </div>
+          <div class="form-group">
+            <label>Location *</label>
+            <input type="text" name="location" required />
+          </div>
+          <div class="form-group">
+            <label>Start Date *</label>
+            <input type="date" name="start_date" required />
+          </div>
+          <div class="form-group">
+            <label>End Date *</label>
+            <input type="date" name="end_date" required />
+          </div>
+          <div class="form-group">
+            <label>Budget (₹) *</label>
+            <input type="number" name="budget" required min="0" />
+          </div>
+          <div class="form-group">
+            <label>Priority</label>
+            <select name="priority">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
+          </div>
+          <div class="form-group full-width">
+            <label>Description</label>
+            <textarea name="description" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('project-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Project</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── New Task Modal ────────────────────────────────────── -->
+  <div id="task-modal" class="modal-overlay" style="display:none">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Add Task</h2>
+        <button class="modal-close" onclick="closeModal('task-modal')">✕</button>
+      </div>
+      <form id="task-form" onsubmit="submitTask(event)">
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label>Title *</label>
+            <input type="text" name="title" required />
+          </div>
+          <div class="form-group">
+            <label>Assigned To</label>
+            <input type="text" name="assigned_to" />
+          </div>
+          <div class="form-group">
+            <label>Priority</label>
+            <select name="priority">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Start Date *</label>
+            <input type="date" name="start_date" required />
+          </div>
+          <div class="form-group">
+            <label>Due Date *</label>
+            <input type="date" name="due_date" required />
+          </div>
+          <div class="form-group">
+            <label>Est. Hours</label>
+            <input type="number" name="estimated_hours" min="0" step="0.5" />
+          </div>
+          <div class="form-group full-width">
+            <label>Description</label>
+            <textarea name="description" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('task-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
